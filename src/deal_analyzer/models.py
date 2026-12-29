@@ -26,6 +26,8 @@ def ollama(instructions: str, listing: str, schema: dict) -> str:
         ],
         "format": schema,
         "stream": False,
+        # Copying facts doesn't need long reasoning, which is very slow without a GPU.
+        "think": False,
         "options": {"temperature": 0},
     }
     request = urllib.request.Request(

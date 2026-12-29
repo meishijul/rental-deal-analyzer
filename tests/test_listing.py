@@ -105,6 +105,7 @@ def test_ollama_request(server, monkeypatch):
     assert server["body"]["model"] == "some-model"
     assert server["body"]["format"]["type"] == "object"
     assert server["body"]["stream"] is False
+    assert server["body"]["think"] is False
 
 
 def test_missing_model_says_how_to_install_it(server):

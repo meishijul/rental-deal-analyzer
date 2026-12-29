@@ -2,6 +2,10 @@
 
 python evals/run.py              the local model
 python evals/run.py --baseline   simple pattern matching, the score to beat
+
+To split a slow run across machines, run each part and then combine them:
+python evals/run.py --part 1/5 --save part1.json
+python evals/run.py --combine part*.json
 """
 
 import argparse
@@ -58,54 +62,76 @@ def grade(expected, actual) -> str:
     return "missed" if actual is None else "wrong"
 
 
-def evaluate(model: Model) -> list[dict]:
+def evaluate(model: Model, part: int = 1, parts: int = 1) -> list[dict]:
     """A listing the model can't read counts as all blanks, not as skipped."""
     rows = []
-    failures = 0
-    cases = json.loads(CASES.read_text())
     unreadable = Listing(**dict.fromkeys(f.name for f in fields(Listing) if f.name != "rejected"))
-    for case in cases:
+    for case in json.loads(CASES.read_text())[part - 1 :: parts]:
+        start = time.perf_counter()
+        error = None
         try:
             listing = read_listing(case["text"], model)
-        except ListingError as error:
-            print(f"{case['id']}: {error}", file=sys.stderr)
-            listing = unreadable
-            failures += 1
+        except ListingError as problem:
+            listing, error = unreadable, str(problem)
+        seconds = time.perf_counter() - start
+        print(f"{case['id']}: {error or 'read'} ({seconds:.0f}s)", file=sys.stderr)
         for field, expected in case["expected"].items():
             actual = getattr(listing, field)
-            result = grade(expected, actual)
             rows.append({"case": case["id"], "field": field, "expected": expected,
-                         "actual": actual, "result": result})
-    if failures == len(cases):
-        raise SystemExit("Every listing failed, so there is no score to report.")
+                         "actual": actual, "result": grade(expected, actual),
+                         "error": error, "seconds": seconds})
     return rows
+
+
+def summary(rows: list[dict]) -> str:
+    cases = {row["case"]: row for row in rows}
+    failed = [name for name, row in cases.items() if row["error"]]
+    if len(failed) == len(cases):
+        raise SystemExit("Every listing failed, so there is no score to report.")
+
+    def count(result: str, items: list[dict]) -> int:
+        return sum(row["result"] == result for row in items)
+
+    lines = [f"{'field':<14}{'right':>7}{'missed':>8}{'wrong':>7}"]
+    for field in dict.fromkeys(row["field"] for row in rows):
+        items = [row for row in rows if row["field"] == field]
+        lines.append(f"{field:<14}{count('right', items):>7}{count('missed', items):>8}"
+                     f"{count('wrong', items):>7}")
+    bad = [row for row in rows if row["result"] != "right"]
+    perfect = len(cases) - len({row["case"] for row in bad} | set(failed))
+    lines += [
+        "",
+        f"Fields right: {count('right', rows)}/{len(rows)} "
+        f"({count('right', rows) / len(rows):.1%}), wrong: {count('wrong', rows)}",
+        f"Listings fully right: {perfect}/{len(cases)}",
+        f"Listings that couldn't be read: {len(failed)}",
+        f"Average time per listing: {sum(r['seconds'] for r in cases.values()) / len(cases):.1f}s",
+        "",
+    ]
+    lines += [f"{row['result']:<7}{row['case']}: {row['field']} should be "
+              f"{row['expected']}, got {row['actual']}" for row in bad]
+    return "\n".join(lines)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score a listing reader.")
     parser.add_argument("--baseline", action="store_true", help="score pattern matching instead")
+    parser.add_argument("--part", default="1/1", help="which share of the listings to run")
+    parser.add_argument("--save", type=Path, help="save raw results instead of a summary")
+    parser.add_argument("--combine", type=Path, nargs="+", help="summarize saved results")
     args = parser.parse_args()
-    start = time.perf_counter()
-    rows = evaluate(baseline if args.baseline else ollama)
-
-    def count(result: str, items: list[dict]) -> int:
-        return sum(row["result"] == result for row in items)
-
-    print(f"{'field':<14}{'right':>7}{'missed':>8}{'wrong':>7}")
-    for field in dict.fromkeys(row["field"] for row in rows):
-        items = [row for row in rows if row["field"] == field]
-        print(f"{field:<14}{count('right', items):>7}{count('missed', items):>8}"
-              f"{count('wrong', items):>7}")
-    bad_cases = {row["case"] for row in rows if row["result"] != "right"}
-    cases = {row["case"] for row in rows}
-    print(f"\nFields right: {count('right', rows)}/{len(rows)} "
-          f"({count('right', rows) / len(rows):.1%}), wrong: {count('wrong', rows)}")
-    print(f"Listings fully right: {len(cases) - len(bad_cases)}/{len(cases)}")
-    print(f"Time: {time.perf_counter() - start:.1f}s\n")
-    for row in rows:
-        if row["result"] != "right":
-            print(f"{row['result']:<7}{row['case']}: {row['field']} should be "
-                  f"{row['expected']}, got {row['actual']}")
+    if args.combine:
+        rows = [row for path in args.combine for row in json.loads(path.read_text())]
+        total = len(json.loads(CASES.read_text()))
+        if len({row["case"] for row in rows}) != total:
+            raise SystemExit(f"Some of the {total} listings are missing, so there is no score.")
+    else:
+        part, parts = map(int, args.part.split("/"))
+        rows = evaluate(baseline if args.baseline else ollama, part, parts)
+    if args.save:
+        args.save.write_text(json.dumps(rows))
+    else:
+        print(summary(rows))
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ import pytest
 EVALS = Path(__file__).parent.parent / "evals"
 sys.path.insert(0, str(EVALS))
 
-from run import baseline, evaluate, grade  # noqa: E402
+from run import baseline, evaluate, grade, summary  # noqa: E402
 
 CASES = json.loads((EVALS / "listings.json").read_text())
 
@@ -45,4 +45,10 @@ def test_unreadable_replies_count_as_blanks():
 
 def test_no_score_when_everything_fails():
     with pytest.raises(SystemExit):
-        evaluate(lambda *_: "not json")
+        summary(evaluate(lambda *_: "not json"))
+
+
+def test_parts_cover_every_listing_once():
+    parts = [row for part in range(1, 6) for row in evaluate(baseline, part, 5)]
+    key = lambda row: (row["case"], row["field"], row["result"])  # noqa: E731
+    assert sorted(map(key, parts)) == sorted(map(key, evaluate(baseline)))
