@@ -34,3 +34,15 @@ def test_baseline_leaves_room_to_improve():
     rows = evaluate(baseline)
     right = sum(row["result"] == "right" for row in rows) / len(rows)
     assert 0.5 < right < 1
+
+
+def test_unreadable_replies_count_as_blanks():
+    replies = iter(["not json", *[json.dumps(case["expected"]) for case in CASES[1:]]])
+    rows = evaluate(lambda *_: next(replies))
+    assert len(rows) == len(CASES) * 11
+    assert {row["case"] for row in rows if row["result"] == "missed"} == {CASES[0]["id"]}
+
+
+def test_no_score_when_everything_fails():
+    with pytest.raises(SystemExit):
+        evaluate(lambda *_: "not json")

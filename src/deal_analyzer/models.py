@@ -34,12 +34,14 @@ def ollama(instructions: str, listing: str, schema: dict) -> str:
         headers={"Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=300) as response:
+        with urllib.request.urlopen(request, timeout=600) as response:
             return json.load(response)["message"]["content"]
     except urllib.error.HTTPError as error:
         if error.code == 404:
             raise ListingError(f"Model {name} isn't installed. Run: ollama pull {name}") from error
         raise ListingError(f"Ollama returned an error ({error.code}).") from error
+    except TimeoutError as error:
+        raise ListingError(f"{name} took more than 10 minutes to answer.") from error
     except OSError as error:
         raise ListingError(f"Can't reach Ollama at {host}. Is it running?") from error
     except (KeyError, TypeError, ValueError) as error:

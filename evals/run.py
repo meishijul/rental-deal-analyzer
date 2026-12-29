@@ -9,11 +9,12 @@ import json
 import re
 import sys
 import time
+from dataclasses import fields
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from deal_analyzer.listing import Model, read_listing  # noqa: E402
+from deal_analyzer.listing import Listing, ListingError, Model, read_listing  # noqa: E402
 from deal_analyzer.models import ollama  # noqa: E402
 
 CASES = Path(__file__).parent / "listings.json"
@@ -58,14 +59,25 @@ def grade(expected, actual) -> str:
 
 
 def evaluate(model: Model) -> list[dict]:
+    """A listing the model can't read counts as all blanks, not as skipped."""
     rows = []
-    for case in json.loads(CASES.read_text()):
-        listing = read_listing(case["text"], model)
+    failures = 0
+    cases = json.loads(CASES.read_text())
+    unreadable = Listing(**dict.fromkeys(f.name for f in fields(Listing) if f.name != "rejected"))
+    for case in cases:
+        try:
+            listing = read_listing(case["text"], model)
+        except ListingError as error:
+            print(f"{case['id']}: {error}", file=sys.stderr)
+            listing = unreadable
+            failures += 1
         for field, expected in case["expected"].items():
             actual = getattr(listing, field)
             result = grade(expected, actual)
             rows.append({"case": case["id"], "field": field, "expected": expected,
                          "actual": actual, "result": result})
+    if failures == len(cases):
+        raise SystemExit("Every listing failed, so there is no score to report.")
     return rows
 
 
