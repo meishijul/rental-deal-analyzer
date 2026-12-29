@@ -2,7 +2,7 @@
 
 Is this Salt Lake rental a good buy? The goal is an AI agent you can paste a listing into. It will estimate the rent, run the mortgage and cash flow math, and explain its answer.
 
-**Status:** the math is tested. The listing reader got 109 of 110 fields right on made-up listings it was never tuned on. It hasn't been tested on real ones yet. Rent estimates use HUD data. The agent isn't built.
+**Status:** the math is tested. The listing reader got 109 of 110 fields right on made-up listings it was never tuned on. It hasn't been tested on real ones yet. Rent estimates use HUD data. The model can explain a verdict, but it doesn't choose its own steps yet.
 
 ## Try it
 
@@ -49,6 +49,29 @@ read-listing examples/listing.txt --rate 0.065
 It estimates the rent for you, or you can add `--rent 2600` to use your own number.
 
 To try another model, set `DEAL_MODEL` to its Ollama name. To use a hosted one, add a function to [`models.py`](src/deal_analyzer/models.py).
+
+## Explain the verdict
+
+```bash
+analyze-deal examples/duplex.json --explain
+```
+
+The local model says in plain English why a deal is good, borderline or a skip, what could go wrong, and what rent or price would make it good. Python works out every fact first, including those, and the model only writes the sentences. It never sees the listing.
+
+Each sentence is then checked against its own facts. It's replaced with one written by Python, and marked, if it:
+
+- uses a number that isn't in those facts, in digits or in words
+- leaves out the main number
+- calls a loss a gain, or a gain a loss
+- names the wrong verdict
+
+With no model running, Python writes the whole explanation.
+
+On 10 made-up deals, 58 of gemma4:e4b's 59 sentences passed. The other one added up the costs itself and got $3,061 instead of $2,994, so it was replaced. The checks can't catch everything: a sentence could give a wrong reason without using a wrong number, so read them yourself:
+
+```bash
+python evals/explain.py          # needs Ollama running
+```
 
 ## Web page
 
@@ -129,7 +152,7 @@ Property tax follows Utah's rules: long-term rentals get the [45% primary reside
 | 1. Math | Tested cash flow calculations | Done |
 | 2. Listing reader | A local model turns pasted listing text into structured fields | It beats pattern matching on 20 made-up listings, then on real ones |
 | 3. Rent estimate | A rent range from HUD rents by ZIP code (done), then comparable listings | Error is measured against real asking rents |
-| 4. Agent | The model picks which tools to call, then explains the verdict | Every number in the answer comes from a tool |
+| 4. Agent | The model explains the verdict (done), then picks which tools to call | Every number in the answer comes from a tool |
 | 5. Evals | A repeatable test set, scored on every change | Results are published here, misses included |
 | 6. Demo | A web page anyone can try | It's linked from the portfolio |
 

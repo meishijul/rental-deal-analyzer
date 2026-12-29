@@ -1,14 +1,16 @@
 """Command line tools.
 
-analyze-deal examples/duplex.json
+analyze-deal examples/duplex.json --explain
 read-listing examples/listing.txt --rate 0.065
 """
 
 import argparse
 import json
+import textwrap
 from dataclasses import replace
 from pathlib import Path
 
+from .explain import Explanation, explain
 from .finance import Deal, analyze, dollars, what_if
 from .listing import Listing, ListingError, Model, read_listing
 from .models import ollama
@@ -38,15 +40,31 @@ def report(deal: Deal) -> str:
     return "\n".join(lines)
 
 
-def main(argv: list[str] | None = None) -> int:
+def describe_verdict(result: Explanation) -> str:
+    """The explanation as text, marking every sentence the model didn't write."""
+    lines = ["In plain English:"]
+    for point in (result.summary, *result.points):
+        mark = "" if point.by_model else " *"
+        lines += ["", f"{point.title}{mark}", textwrap.fill(point.text, 80)]
+    if result.model_error:
+        lines += ["", f"* Written by Python, because the model couldn't be used. {result.model_error}"]
+    elif any(not point.by_model for point in (result.summary, *result.points)):
+        lines += ["", "* Written by Python, because the model's version failed a check."]
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None, model: Model = ollama) -> int:
     parser = argparse.ArgumentParser(description="Analyze a rental deal.")
     parser.add_argument("file", type=Path, help="JSON file with the deal's inputs")
+    parser.add_argument("--explain", action="store_true", help="explain the verdict in plain English")
     args = parser.parse_args(argv)
     try:
         deal = Deal(**json.loads(args.file.read_text()))
     except (OSError, TypeError, ValueError) as error:
         parser.error(str(error))
     print(report(deal))
+    if args.explain:
+        print("\n" + describe_verdict(explain(deal, model)))
     return 0
 
 
@@ -77,9 +95,12 @@ def read_main(argv: list[str] | None = None, model: Model = ollama) -> int:
     parser.add_argument("file", type=Path, help="text file with the listing pasted in")
     parser.add_argument("--rent", type=float, help="monthly rent you expect, instead of an estimate")
     parser.add_argument("--rate", type=float, help="mortgage rate as a decimal, such as 0.065")
+    parser.add_argument("--explain", action="store_true", help="explain the verdict in plain English")
     args = parser.parse_args(argv)
     if args.rent is not None and args.rate is None:
         parser.error("add --rate to analyze the deal")
+    if args.explain and args.rate is None:
+        parser.error("add --rate to explain the verdict")
     try:
         listing = read_listing(args.file.read_text(), model)
         print(describe(listing))
@@ -102,6 +123,8 @@ def read_main(argv: list[str] | None = None, model: Model = ollama) -> int:
             if rent != middle:
                 verdict = analyze(replace(deal, monthly_rent=rent)).verdict
                 print(f"At the {label} rent of {dollars(rent)}: {verdict}")
+        if args.explain:
+            print("\n" + describe_verdict(explain(deal, model)))
     except (OSError, ValueError, ListingError) as error:
         parser.error(str(error))
     return 0

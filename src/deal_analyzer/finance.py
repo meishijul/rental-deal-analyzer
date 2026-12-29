@@ -145,3 +145,38 @@ def what_if(deal: Deal) -> dict[str, Analysis]:
         "Repairs double": {"maintenance_pct": deal.maintenance_pct * 2},
     }
     return {name: analyze(replace(deal, **change)) for name, change in changes.items()}
+
+
+def closest_good(deal: Deal, field: str, worst: float, best: float, step: int) -> float | None:
+    """The smallest change to one input that makes the deal good, or None if none does.
+
+    `worst` and `best` are in steps. Every check moves one way as rent rises or
+    price falls, so this can search by halving.
+    """
+
+    def good(steps: float) -> bool:
+        return analyze(replace(deal, **{field: steps * step})).verdict == "good"
+
+    if not good(best):
+        return None
+    while abs(best - worst) > 1:
+        middle = (best + worst) // 2
+        if good(middle):
+            best = middle
+        else:
+            worst = middle
+    return float(best * step)
+
+
+def rent_for_good(deal: Deal) -> float | None:
+    """Lowest rent, to the next $10, that passes every check at this price."""
+    if analyze(deal).verdict == "good":
+        return None
+    return closest_good(deal, "monthly_rent", deal.monthly_rent // 10, deal.price // 10, 10)
+
+
+def price_for_good(deal: Deal) -> float | None:
+    """Highest price, to the $1,000 below, that passes every check at this rent."""
+    if analyze(deal).verdict == "good" or deal.price <= 1_000:
+        return None
+    return closest_good(deal, "price", deal.price // 1_000 + 1, 1, 1_000)
