@@ -2,7 +2,7 @@
 
 Is this Salt Lake rental a good buy? The goal is an AI agent you can paste a listing into. It will estimate the rent, run the mortgage and cash flow math, and explain its answer.
 
-**Status:** the math is tested. The listing reader is written, but its accuracy hasn't been measured yet. Rent estimates use HUD data. The agent isn't built.
+**Status:** the math is tested. The listing reader got 219 of 220 fields right on made-up listings and hasn't been tested on real ones yet. Rent estimates use HUD data. The agent isn't built.
 
 ## Try it
 
@@ -57,7 +57,9 @@ To try another model, set `DEAL_MODEL` to its Ollama name. To use a hosted one, 
 | Reader | Fields right | Wrong values | Listings fully right |
 |---|---|---|---|
 | Pattern matching, no AI | 208 of 220 (94.5%) | 8 | 9 of 20 |
-| Local model | Not run yet | | |
+| Local model (gemma4:e4b) | 219 of 220 (99.5%) | 1 | 19 of 20 |
+
+The model's score is from [this GitHub run](https://github.com/meishijul/rental-deal-analyzer/actions/runs/52614415938) on December 29, 2026. Its one mistake was giving a city as the street address. That run let the model reason at length before answering, which took 35 minutes. The current code turns that off for speed and hasn't been scored yet.
 
 Most fields are easy, so the last column matters most. A wrong value is worse than a blank, because it changes the verdict without anyone noticing.
 
