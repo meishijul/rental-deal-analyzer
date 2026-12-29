@@ -55,18 +55,18 @@
   <dl>
     <div><dt>Reading the listing</dt><dd><b>AI, when you pick an AI reader.</b> It only copies facts out of the text. Any number that isn't in the listing is thrown out.</dd></div>
     <div><dt>Estimating rent</dt><dd><b>Not AI.</b> It looks up HUD's 2027 rent for the ZIP code and bedroom count. HUD's figure can run low and ignores size and condition.</dd></div>
-    <div><dt>Math and verdict</dt><dd><b>Not AI.</b> These are tested Python functions with fixed cutoffs, running in your browser.</dd></div>
+    <div><dt>Math, verdict and explanation</dt><dd><b>Not AI.</b> Tested Python functions with fixed cutoffs work out the numbers, and Python fills them into prewritten sentences.</dd></div>
   </dl>
   <h3>How well each reader does</h3>
   <div class="table-scroll"><table class="scores">
     <thead><tr><th scope="col">Reader</th><th scope="col">Listings fully right</th><th scope="col">Fields right</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Gemma 4 (AI)</th><td>19 of 20</td><td>219 of 220</td></tr>
-      <tr><th scope="row">Pattern matching (no AI)</th><td>9 of 20</td><td>208 of 220</td></tr>
+      <tr><th scope="row">Gemma 4 (AI)</th><td>9 of 10</td><td>109 of 110</td></tr>
+      <tr><th scope="row">Pattern matching (no AI)</th><td>4 of 10</td><td>102 of 110</td></tr>
       <tr><th scope="row">Chrome's built-in model (AI)</th><td colspan="2">Not tested yet</td></tr>
     </tbody>
   </table></div>
-  <p>These are 20 listings written for the test, most with a trap in them. Real listings are messier. <a href="https://github.com/meishijul/rental-deal-analyzer/actions/runs/52614415938">See the test run</a>.</p>
+  <p>These are 10 made-up listings, most with a trap in them, that weren't used to improve the AI's instructions. Real listings are messier. <a href="https://github.com/meishijul/rental-deal-analyzer#how-accurate-is-it">See all the scores</a>.</p>
 </section>
 
 <footer>

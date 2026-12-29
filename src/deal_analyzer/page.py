@@ -6,6 +6,7 @@ Everything goes in and out as JSON text, so the page has no math of its own.
 import json
 from dataclasses import asdict, replace
 
+from .explain import explain
 from .finance import Deal, analyze, what_if
 from .listing import INSTRUCTIONS, SCHEMA, Listing, read_listing
 from .rent import RentError, estimate_rent
@@ -20,17 +21,6 @@ def read(text: str, answer: str) -> str:
     """Check a reader's raw answer against the listing it came from."""
     listing: Listing = read_listing(text, lambda *_: answer)
     return json.dumps({**asdict(listing), "monthly_hoa": listing.monthly_hoa})
-
-
-def break_even_price(deal: Deal) -> float | None:
-    """The price where cash flow is zero, or None if no price gets there.
-
-    With everything else fixed, cash flow falls in a straight line as price rises.
-    """
-    here = analyze(deal).monthly_cash_flow
-    slope = (analyze(replace(deal, price=deal.price * 2)).monthly_cash_flow - here) / deal.price
-    price = deal.price - here / slope if slope else 0
-    return price if price > 0 else None
 
 
 def evaluate(inputs: str) -> str:
@@ -60,7 +50,7 @@ def evaluate(inputs: str) -> str:
         "estimate": estimate and asdict(estimate),
         "deal": asdict(deal),
         "analysis": asdict(analyze(deal)),
-        "break_even_price": break_even_price(deal),
+        "explanation": asdict(explain(deal)),
         "what_if": [
             {"name": name, "cash_flow": case.monthly_cash_flow, "verdict": case.verdict}
             for name, case in what_if(deal).items()
