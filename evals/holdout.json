@@ -1,0 +1,182 @@
+[
+  {
+    "id": "portal-layout",
+    "tests": "Labels and values on separate lines",
+    "text": "For sale\n$462,900\nEst. payment: $3,012/mo\n3\nbeds\n2\nbaths\n1,705\nsqft\n2266 Madeup St, Salt Lake City, UT 84109\nSingle family residence\nBuilt in 1953\n7,405 sq ft lot\n$271/sqft\n$-- HOA",
+    "expected": {
+      "address": "2266 Madeup St",
+      "zip_code": "84109",
+      "price": 462900,
+      "beds": 3,
+      "baths": 2,
+      "sqft": 1705,
+      "units": null,
+      "year_built": 1953,
+      "hoa_amount": null,
+      "hoa_period": null,
+      "current_rent": null
+    }
+  },
+  {
+    "id": "market-rent",
+    "tests": "Market rent next to a real lease",
+    "text": "Investor alert: townhome at 91 Pretend Pl, Midvale, UT 84047 for $398,000. Tenant pays $1,975 a month through June. Market rent is closer to $2,200. 3 beds, 2.5 baths, 1,460 sq ft. HOA $185/mo.",
+    "expected": {
+      "address": "91 Pretend Pl",
+      "zip_code": "84047",
+      "price": 398000,
+      "beds": 3,
+      "baths": 2.5,
+      "sqft": 1460,
+      "units": null,
+      "year_built": null,
+      "hoa_amount": 185,
+      "hoa_period": "monthly",
+      "current_rent": 1975
+    }
+  },
+  {
+    "id": "airbnb-income",
+    "tests": "Short-term rental income advertised",
+    "text": "Turnkey Airbnb! Host says it grossed $48,000 last year. $529,000. 2 bed / 2 bath condo, 1,120 sq ft, Salt Lake City 84101. HOA fee $395 monthly. Built 2008.",
+    "expected": {
+      "address": null,
+      "zip_code": "84101",
+      "price": 529000,
+      "beds": 2,
+      "baths": 2,
+      "sqft": 1120,
+      "units": null,
+      "year_built": 2008,
+      "hoa_amount": 395,
+      "hoa_period": "monthly",
+      "current_rent": null
+    }
+  },
+  {
+    "id": "city-only",
+    "tests": "Neighborhood given instead of an address",
+    "text": "Sugar House charmer, exact address given at showing. 84106. Offered at $574,900. 4 bedrooms, 2 bathrooms, 2,060 sq ft. Built 1928.",
+    "expected": {
+      "address": null,
+      "zip_code": "84106",
+      "price": 574900,
+      "beds": 4,
+      "baths": 2,
+      "sqft": 2060,
+      "units": null,
+      "year_built": 1928,
+      "hoa_amount": null,
+      "hoa_period": null,
+      "current_rent": null
+    }
+  },
+  {
+    "id": "price-raised",
+    "tests": "Price went up",
+    "text": "Price change! Previously $410,000. New price $419,000 after updates. 16 Nowhere Dr, Magna, UT 84044. 3 bd, 2 ba, 1,512 sqft. Year built 1977. No HOA.",
+    "expected": {
+      "address": "16 Nowhere Dr",
+      "zip_code": "84044",
+      "price": 419000,
+      "beds": 3,
+      "baths": 2,
+      "sqft": 1512,
+      "units": null,
+      "year_built": 1977,
+      "hoa_amount": 0,
+      "hoa_period": null,
+      "current_rent": null
+    }
+  },
+  {
+    "id": "potential-units",
+    "tests": "ADU potential, not a real second unit",
+    "text": "5 bed, 3 bath home on a big lot with room to add an ADU that could rent for $1,300. $612,000. 480 Fable Ave, West Jordan, UT 84084. 2,820 sq ft. Built in 1984.",
+    "expected": {
+      "address": "480 Fable Ave",
+      "zip_code": "84084",
+      "price": 612000,
+      "beds": 5,
+      "baths": 3,
+      "sqft": 2820,
+      "units": null,
+      "year_built": 1984,
+      "hoa_amount": null,
+      "hoa_period": null,
+      "current_rent": null
+    }
+  },
+  {
+    "id": "grid-address",
+    "tests": "Utah grid address",
+    "text": "3155 S 940 E, Salt Lake City, UT 84106. $505,000. 3 beds, 1 bath, 1,390 sq ft. Built in 1951.",
+    "expected": {
+      "address": "3155 S 940 E",
+      "zip_code": "84106",
+      "price": 505000,
+      "beds": 3,
+      "baths": 1,
+      "sqft": 1390,
+      "units": null,
+      "year_built": 1951,
+      "hoa_amount": null,
+      "hoa_period": null,
+      "current_rent": null
+    }
+  },
+  {
+    "id": "deposit-and-fees",
+    "tests": "Other dollar amounts nearby",
+    "text": "Condo $289,500. 1 bed, 1 bath, 720 sq ft. Earnest money $5,000. HOA $298 per month plus a one-time $500 transfer fee. 300 Sample Tower Way #1407, Salt Lake City, UT 84111. Built 1982.",
+    "expected": {
+      "address": "300 Sample Tower Way #1407",
+      "zip_code": "84111",
+      "price": 289500,
+      "beds": 1,
+      "baths": 1,
+      "sqft": 720,
+      "units": null,
+      "year_built": 1982,
+      "hoa_amount": 298,
+      "hoa_period": "monthly",
+      "current_rent": null
+    }
+  },
+  {
+    "id": "fourplex-pro-forma",
+    "tests": "Actual and pro forma rents",
+    "text": "Fourplex, $1,090,000, 84115. 8 beds, 4 baths total. Current rents total $4,700/month. Pro forma $5,600/month. Built in 1966.",
+    "expected": {
+      "address": null,
+      "zip_code": "84115",
+      "price": 1090000,
+      "beds": 8,
+      "baths": 4,
+      "sqft": null,
+      "units": 4,
+      "year_built": 1966,
+      "hoa_amount": null,
+      "hoa_period": null,
+      "current_rent": 4700
+    }
+  },
+  {
+    "id": "yearly-tax",
+    "tests": "Yearly property tax next to the HOA fee",
+    "text": "1719 Invented Cir, South Jordan, UT 84095. $649,000. 4 beds, 3.5 baths, 2,960 sq ft. Taxes $2,870/yr. HOA $96/quarter. Built 2012.",
+    "expected": {
+      "address": "1719 Invented Cir",
+      "zip_code": "84095",
+      "price": 649000,
+      "beds": 4,
+      "baths": 3.5,
+      "sqft": 2960,
+      "units": null,
+      "year_built": 2012,
+      "hoa_amount": 96,
+      "hoa_period": "quarterly",
+      "current_rent": null
+    }
+  }
+]

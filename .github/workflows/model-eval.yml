@@ -39,11 +39,14 @@ jobs:
           ollama --version
           ollama pull "$DEAL_MODEL"
       - name: Read this part's listings
-        run: python -u evals/run.py --part ${{ matrix.part }}/5 --save part${{ matrix.part }}.json
+        run: |
+          for set in listings holdout; do
+            python -u evals/run.py --cases evals/$set.json --part ${{ matrix.part }}/5 --save $set${{ matrix.part }}.json
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: part${{ matrix.part }}
-          path: part${{ matrix.part }}.json
+          path: '*${{ matrix.part }}.json'
   score:
     needs: eval
     runs-on: ubuntu-latest
@@ -59,5 +62,7 @@ jobs:
       - name: Score it
         shell: bash
         run: |
-          python evals/run.py --combine parts/*.json | tee result.txt
-          { echo "### $DEAL_MODEL"; echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          for set in holdout listings; do
+            python evals/run.py --cases evals/$set.json --combine parts/$set*.json | tee result.txt
+            { echo "### $DEAL_MODEL on $set.json"; echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done

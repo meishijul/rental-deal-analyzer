@@ -35,6 +35,11 @@ def test_made_up_values_are_rejected():
     assert set(listing.rejected) == {"current_rent", "address", "beds"}
 
 
+def test_a_city_is_not_an_address():
+    listing = read_listing(TEXT, fake(address="Salt Lake City"))
+    assert listing.address is None and listing.rejected == ("address",)
+
+
 def test_unknown_hoa_is_not_zero():
     assert read_listing(TEXT, fake(hoa_amount=None, hoa_period=None)).monthly_hoa is None
     no_fee = read_listing("Condo, no HOA", fake(hoa_amount=0, hoa_period=None))

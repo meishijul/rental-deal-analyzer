@@ -2,7 +2,7 @@
 
 Is this Salt Lake rental a good buy? The goal is an AI agent you can paste a listing into. It will estimate the rent, run the mortgage and cash flow math, and explain its answer.
 
-**Status:** the math is tested. The listing reader got 219 of 220 fields right on made-up listings and hasn't been tested on real ones yet. Rent estimates use HUD data. The agent isn't built.
+**Status:** the math is tested. The listing reader got 109 of 110 fields right on made-up listings it was never tuned on. It hasn't been tested on real ones yet. Rent estimates use HUD data. The agent isn't built.
 
 ## Try it
 
@@ -69,20 +69,28 @@ Every reader's answer goes through the same check, so numbers that aren't in the
 
 ## How accurate is it?
 
-[`evals/listings.json`](evals/listings.json) holds 20 made-up listings with hand-written answers. Most have a trap: an old price, a lot size, projected rent, a quarterly HOA fee, or text that tries to give the model orders.
+All the test listings are made up, with hand-written answers. Most have a trap: an old price, a lot size, projected rent, a quarterly HOA fee, or text that tries to give the model orders.
 
-| Reader | Fields right | Wrong values | Listings fully right |
-|---|---|---|---|
-| Pattern matching, no AI | 208 of 220 (94.5%) | 8 | 9 of 20 |
-| Local model (gemma4:e4b) | 219 of 220 (99.5%) | 1 | 19 of 20 |
+| Reader | Listings | Fields right | Wrong values | Listings fully right |
+|---|---|---|---|---|
+| Pattern matching, no AI | 10 held out | 102 of 110 (92.7%) | 4 | 4 of 10 |
+| Local model (gemma4:e4b) | 10 held out | 109 of 110 (99.1%) | 1 | 9 of 10 |
+| Pattern matching, no AI | 20 used for tuning | 208 of 220 (94.5%) | 8 | 9 of 20 |
+| Local model (gemma4:e4b) | 20 used for tuning | 220 of 220 (100%) | 0 | 20 of 20 |
 
-The model's score is from [this GitHub run](https://github.com/meishijul/rental-deal-analyzer/actions/runs/52614415938) on December 29, 2026. Its one mistake was giving a city as the street address. That run let the model reason at length before answering, which took 35 minutes. The current code turns that off for speed and hasn't been scored yet.
+**The held-out rows are the fair test.** I fixed the reader's instructions after seeing its mistakes on the [first 20 listings](evals/listings.json), so a perfect score there proves little. Then I wrote [10 new ones](evals/holdout.json) and scored them once. The one mistake was harmless: it called an ordinary house 1 unit instead of leaving that blank.
 
-Most fields are easy, so the last column matters most. A wrong value is worse than a blank, because it changes the verdict without anyone noticing.
+How the first 20 went over time, before that fix:
+
+- With long reasoning on: [219 of 220](https://github.com/meishijul/rental-deal-analyzer/actions/runs/52614415938), at almost 2 minutes per listing.
+- With it off: [218 of 220](https://github.com/meishijul/rental-deal-analyzer/actions/runs/52625157307), at under 20 seconds per listing. One of the two mistakes mattered, because it read projected rent as real rent.
+
+Most fields are easy, so the last column matters most. A wrong value is worse than a blank, because it can change the verdict without anyone noticing.
 
 ```bash
 python evals/run.py --baseline
 python evals/run.py              # needs Ollama running
+python evals/run.py --cases evals/holdout.json
 ```
 
 Next, this needs real listings. Made-up ones are cleaner than what people post.

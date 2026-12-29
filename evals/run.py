@@ -2,6 +2,7 @@
 
 python evals/run.py              the local model
 python evals/run.py --baseline   simple pattern matching, the score to beat
+python evals/run.py --cases evals/holdout.json   listings never used to tune the reader
 
 To split a slow run across machines, run each part and then combine them:
 python evals/run.py --part 1/5 --save part1.json
@@ -62,11 +63,13 @@ def grade(expected, actual) -> str:
     return "missed" if actual is None else "wrong"
 
 
-def evaluate(model: Model, part: int = 1, parts: int = 1) -> list[dict]:
+def evaluate(
+    model: Model, part: int = 1, parts: int = 1, cases: Path = CASES
+) -> list[dict]:
     """A listing the model can't read counts as all blanks, not as skipped."""
     rows = []
     unreadable = Listing(**dict.fromkeys(f.name for f in fields(Listing) if f.name != "rejected"))
-    for case in json.loads(CASES.read_text())[part - 1 :: parts]:
+    for case in json.loads(cases.read_text())[part - 1 :: parts]:
         start = time.perf_counter()
         error = None
         try:
@@ -116,18 +119,19 @@ def summary(rows: list[dict]) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score a listing reader.")
     parser.add_argument("--baseline", action="store_true", help="score pattern matching instead")
+    parser.add_argument("--cases", type=Path, default=CASES, help="which listings to score")
     parser.add_argument("--part", default="1/1", help="which share of the listings to run")
     parser.add_argument("--save", type=Path, help="save raw results instead of a summary")
     parser.add_argument("--combine", type=Path, nargs="+", help="summarize saved results")
     args = parser.parse_args()
     if args.combine:
         rows = [row for path in args.combine for row in json.loads(path.read_text())]
-        total = len(json.loads(CASES.read_text()))
+        total = len(json.loads(args.cases.read_text()))
         if len({row["case"] for row in rows}) != total:
             raise SystemExit(f"Some of the {total} listings are missing, so there is no score.")
     else:
         part, parts = map(int, args.part.split("/"))
-        rows = evaluate(baseline if args.baseline else ollama, part, parts)
+        rows = evaluate(baseline if args.baseline else ollama, part, parts, args.cases)
     if args.save:
         args.save.write_text(json.dumps(rows))
     else:

@@ -12,7 +12,10 @@ from run import baseline, evaluate, grade, summary  # noqa: E402
 CASES = json.loads((EVALS / "listings.json").read_text())
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])
+HOLDOUT = json.loads((EVALS / "holdout.json").read_text())
+
+
+@pytest.mark.parametrize("case", CASES + HOLDOUT, ids=lambda case: case["id"])
 def test_a_perfect_answer_scores_perfectly(case):
     # Catches bad labels, and answers our own checks would wrongly reject.
     from deal_analyzer.listing import read_listing
