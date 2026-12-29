@@ -50,6 +50,16 @@ def test_numbers_in(text, number):
     assert number in numbers_in(text)
 
 
+@pytest.mark.parametrize("text", ["No HOA!", "HOA: none", "HOA fee: $0", "without an HOA"])
+def test_no_hoa_phrases(text):
+    assert read_listing(text, fake(hoa_amount=0, hoa_period=None)).monthly_hoa == 0
+
+
+def test_zero_hoa_needs_support_in_the_text():
+    listing = read_listing("HOA: $0.50 per sq ft", fake(hoa_amount=0, hoa_period=None))
+    assert listing.monthly_hoa is None and "hoa_amount" in listing.rejected
+
+
 @pytest.mark.parametrize("reply", ["not json", "[]"])
 def test_bad_replies(reply):
     with pytest.raises(ListingError):

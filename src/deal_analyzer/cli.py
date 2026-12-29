@@ -8,12 +8,13 @@ import argparse
 import json
 from pathlib import Path
 
-from .finance import Analysis, Deal, analyze, dollars
+from .finance import Deal, analyze, dollars, what_if
 from .listing import Listing, ListingError, Model, read_listing
 from .models import ollama
 
 
-def report(result: Analysis) -> str:
+def report(deal: Deal) -> str:
+    result = analyze(deal)
     coverage = "no loan" if result.debt_coverage is None else f"{result.debt_coverage:.2f}"
     rows = [
         ("Cash invested", f"{dollars(result.cash_invested)}"),
@@ -27,7 +28,12 @@ def report(result: Analysis) -> str:
         ("Break-even rent", f"{dollars(result.break_even_rent)}/mo"),
     ]
     lines = [f"{label:<22}{value:>14}" for label, value in rows]
-    return "\n".join([*lines, "", f"Verdict: {result.verdict.upper()}", *result.reasons])
+    lines += ["", f"Verdict: {result.verdict.upper()}", *result.reasons, "", "What if:"]
+    for name, case in what_if(deal).items():
+        lines.append(f"{name:<24}{dollars(case.monthly_cash_flow):>9}/mo  {case.verdict}")
+    if deal.down_payment_pct < 0.2:
+        lines += ["", "Under 20% down usually adds mortgage insurance, which isn't included."]
+    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         deal = Deal(**json.loads(args.file.read_text()))
     except (OSError, TypeError, ValueError) as error:
         parser.error(str(error))
-    print(report(analyze(deal)))
+    print(report(deal))
     return 0
 
 
@@ -73,7 +79,7 @@ def read_main(argv: list[str] | None = None, model: Model = ollama) -> int:
             interest_rate=args.rate,
             monthly_hoa=listing.monthly_hoa or 0.0,
         )
-        print("\n" + report(analyze(deal)))
+        print("\n" + report(deal))
     except (OSError, ValueError, ListingError) as error:
         parser.error(str(error))
     return 0

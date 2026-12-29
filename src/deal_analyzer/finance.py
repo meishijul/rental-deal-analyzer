@@ -4,7 +4,7 @@ The agent will call this module as a tool, so a language model never does
 arithmetic itself. Rates are decimals: 0.065 means 6.5%.
 """
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 
 # Utah exempts 45% of a primary residence's market value from property tax,
 # and long-term rentals count. https://tax.utah.gov/forms-pubs/pub-27
@@ -134,3 +134,14 @@ def analyze(deal: Deal) -> Analysis:
         verdict=verdict,
         reasons=reasons,
     )
+
+
+def what_if(deal: Deal) -> dict[str, Analysis]:
+    """Rerun the deal with one thing going wrong at a time."""
+    changes = {
+        "Rent is 10% lower": {"monthly_rent": deal.monthly_rent * 0.9},
+        "Rate is 1 point higher": {"interest_rate": deal.interest_rate + 0.01},
+        "Vacancy doubles": {"vacancy_pct": deal.vacancy_pct * 2},
+        "Repairs double": {"maintenance_pct": deal.maintenance_pct * 2},
+    }
+    return {name: analyze(replace(deal, **change)) for name, change in changes.items()}

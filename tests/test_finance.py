@@ -4,7 +4,7 @@ import pytest
 
 from deal_analyzer import Deal, analyze
 from deal_analyzer.cli import main
-from deal_analyzer.finance import monthly_payment
+from deal_analyzer.finance import monthly_payment, what_if
 
 DEAL = Deal(price=400_000, monthly_rent=3_000, interest_rate=0.06)
 
@@ -77,3 +77,13 @@ def test_cli_rejects_unknown_fields(tmp_path):
     file.write_text('{"price": 400000, "rent": 4500}')
     with pytest.raises(SystemExit):
         main([str(file)])
+
+
+def test_every_what_if_makes_the_deal_worse():
+    base = analyze(DEAL).monthly_cash_flow
+    results = what_if(DEAL)
+    assert len(results) == 4
+    assert all(case.monthly_cash_flow < base for case in results.values())
+    # 10% less rent costs 10% of the rent that is left after rent-based costs.
+    drop = base - results["Rent is 10% lower"].monthly_cash_flow
+    assert drop == pytest.approx(300 * (1 - DEAL.variable_cost_pct))

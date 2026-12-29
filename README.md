@@ -29,6 +29,12 @@ Verdict: SKIP
 [no]  Cash flow is -$369 a month (want above $0)
 [no]  Cash-on-cash return is -2.8% (want 6% or more)
 [no]  Debt coverage is 0.86 (want 1.20 or more)
+
+What if:
+Rent is 10% lower           -$640/mo  skip
+Rate is 1 point higher      -$651/mo  skip
+Vacancy doubles             -$512/mo  skip
+Repairs double              -$643/mo  skip
 ```
 
 ## Read a listing
@@ -42,6 +48,24 @@ read-listing examples/listing.txt --rent 2600 --rate 0.065
 
 To try another model, set `DEAL_MODEL` to its Ollama name. To use a hosted one, add a function to [`models.py`](src/deal_analyzer/models.py).
 
+## How accurate is it?
+
+[`evals/listings.json`](evals/listings.json) holds 20 made-up listings with hand-written answers. Most have a trap: an old price, a lot size, projected rent, a quarterly HOA fee, or text that tries to give the model orders.
+
+| Reader | Fields right | Wrong values | Listings fully right |
+|---|---|---|---|
+| Pattern matching, no AI | 208 of 220 (94.5%) | 8 | 9 of 20 |
+| Local model | Not run yet | | |
+
+Most fields are easy, so the last column matters most. A wrong value is worse than a blank, because it changes the verdict without anyone noticing.
+
+```bash
+python evals/run.py --baseline
+python evals/run.py              # needs Ollama running
+```
+
+Next, this needs real listings. Made-up ones are cleaner than what people post.
+
 ## How the math works
 
 Only `price`, `monthly_rent` and `interest_rate` are required. Everything else has a default you can override in the JSON file. All the defaults are in [`finance.py`](src/deal_analyzer/finance.py).
@@ -52,6 +76,10 @@ Only `price`, `monthly_rent` and `interest_rate` are required. Everything else h
 - **Debt coverage** is net operating income divided by the mortgage.
 - **Verdict:** "good" means positive cash flow, at least 6% cash-on-cash and at least 1.20 debt coverage. "Borderline" means cash flow is positive but another check fails. Anything else is "skip". These cutoffs are rules of thumb.
 
+The report also reruns the deal with lower rent, a higher rate, more vacancy and bigger repair bills, one at a time.
+
+Mortgage insurance isn't included. It usually applies when you put less than 20% down.
+
 Property tax follows Utah's rules: long-term rentals get the [45% primary residence exemption](https://tax.utah.gov/forms-pubs/pub-27). The default rate is Salt Lake County's [2024 median, 1.0381%](https://www.saltlakecounty.gov/globalassets/1-site-files/property-tax/tax-rates/averagetaxrates.pdf). Rates vary a lot by area, so use the property's own rate when you have it.
 
 ## Plan
@@ -59,7 +87,7 @@ Property tax follows Utah's rules: long-term rentals get the [45% primary reside
 | Step | What it adds | Done when |
 |---|---|---|
 | 1. Math | Tested cash flow calculations | Done |
-| 2. Listing reader | A local model turns pasted listing text into structured fields | Fields match hand labels on 30 listings |
+| 2. Listing reader | A local model turns pasted listing text into structured fields | It beats pattern matching on 20 made-up listings, then on real ones |
 | 3. Rent estimate | A rent range from HUD rents by ZIP code and comparable listings | Error is measured against real asking rents |
 | 4. Agent | The model picks which tools to call, then explains the verdict | Every number in the answer comes from a tool |
 | 5. Evals | A repeatable test set, scored on every change | Results are published here, misses included |
