@@ -2,7 +2,7 @@
 
 Is this Salt Lake rental a good buy? The goal is an AI agent you can paste a listing into. It will estimate the rent, run the mortgage and cash flow math, and explain its answer.
 
-**Status:** the math is tested. The listing reader is written, but its accuracy hasn't been measured yet. The rent estimate and agent aren't built.
+**Status:** the math is tested. The listing reader is written, but its accuracy hasn't been measured yet. Rent estimates use HUD data. The agent isn't built.
 
 ## Try it
 
@@ -43,8 +43,10 @@ This uses a free open model that runs on your own computer, so there's no API ke
 
 ```bash
 ollama pull gemma4:e4b     # about 6.6 GB
-read-listing examples/listing.txt --rent 2600 --rate 0.065
+read-listing examples/listing.txt --rate 0.065
 ```
+
+It estimates the rent for you, or you can add `--rent 2600` to use your own number.
 
 To try another model, set `DEAL_MODEL` to its Ollama name. To use a hosted one, add a function to [`models.py`](src/deal_analyzer/models.py).
 
@@ -65,6 +67,17 @@ python evals/run.py              # needs Ollama running
 ```
 
 Next, this needs real listings. Made-up ones are cleaner than what people post.
+
+## Where the rent comes from
+
+It uses the first of these it has: your own number, the rent the listing says is being collected now, or HUD's 2027 [Small Area Fair Market Rent](https://www.huduser.gov/portal/datasets/fmr/smallarea/index.html) for the ZIP code and bedroom count.
+
+HUD's figure is a rough guide:
+
+- It sits near the [40th percentile](https://www.ecfr.gov/current/title-24/subtitle-B/chapter-VIII/part-888/subpart-A/section-888.113), so a nice home can rent for more.
+- It includes basic utilities. If tenants pay their own, you'd collect less.
+- It ignores size, condition and parking.
+- The low and high figures are 90% and 110% of it. That's a planning range, not a measured margin of error.
 
 ## How the math works
 
@@ -88,7 +101,7 @@ Property tax follows Utah's rules: long-term rentals get the [45% primary reside
 |---|---|---|
 | 1. Math | Tested cash flow calculations | Done |
 | 2. Listing reader | A local model turns pasted listing text into structured fields | It beats pattern matching on 20 made-up listings, then on real ones |
-| 3. Rent estimate | A rent range from HUD rents by ZIP code and comparable listings | Error is measured against real asking rents |
+| 3. Rent estimate | A rent range from HUD rents by ZIP code (done), then comparable listings | Error is measured against real asking rents |
 | 4. Agent | The model picks which tools to call, then explains the verdict | Every number in the answer comes from a tool |
 | 5. Evals | A repeatable test set, scored on every change | Results are published here, misses included |
 | 6. Demo | A web page anyone can try | It's linked from the portfolio |

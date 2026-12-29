@@ -1,16 +1,18 @@
 """Command line tools.
 
 analyze-deal examples/duplex.json
-read-listing examples/listing.txt --rent 2600 --rate 0.065
+read-listing examples/listing.txt --rate 0.065
 """
 
 import argparse
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from .finance import Deal, analyze, dollars, what_if
 from .listing import Listing, ListingError, Model, read_listing
 from .models import ollama
+from .rent import estimate_rent
 
 
 def report(deal: Deal) -> str:
@@ -56,30 +58,50 @@ def describe(listing: Listing) -> str:
     return "\n".join(lines)
 
 
+def choose_rent(listing: Listing, expected: float | None) -> tuple[float, ...]:
+    """Your number first, then rent being collected now, then HUD's low, middle and high."""
+    if expected is not None:
+        print(f"\nRent: {dollars(expected)}, the number you gave.")
+        return (expected,)
+    if listing.current_rent is not None:
+        print(f"\nRent: {dollars(listing.current_rent)}, collected now according to the listing.")
+        return (listing.current_rent,)
+    guess = estimate_rent(listing.zip_code, listing.beds, listing.units)
+    print(f"\nRent: about {dollars(guess.middle)} ({dollars(guess.low)} to {dollars(guess.high)})")
+    print("\n".join(guess.notes))
+    return (guess.low, guess.middle, guess.high)
+
+
 def read_main(argv: list[str] | None = None, model: Model = ollama) -> int:
     parser = argparse.ArgumentParser(description="Read a pasted listing with a local model.")
     parser.add_argument("file", type=Path, help="text file with the listing pasted in")
-    parser.add_argument("--rent", type=float, help="monthly rent you expect")
+    parser.add_argument("--rent", type=float, help="monthly rent you expect, instead of an estimate")
     parser.add_argument("--rate", type=float, help="mortgage rate as a decimal, such as 0.065")
     args = parser.parse_args(argv)
-    if (args.rent is None) != (args.rate is None):
-        parser.error("give both --rent and --rate to analyze the deal")
+    if args.rent is not None and args.rate is None:
+        parser.error("add --rate to analyze the deal")
     try:
         listing = read_listing(args.file.read_text(), model)
         print(describe(listing))
-        if args.rent is None:
+        if args.rate is None:
             return 0
         if listing.price is None:
             parser.error("the listing has no price, so there is nothing to analyze")
         if listing.monthly_hoa is None:
             print("\nHOA fee is unknown, so this assumes there isn't one.")
+        rents = choose_rent(listing, args.rent)
+        middle = rents[len(rents) // 2]
         deal = Deal(
             price=listing.price,
-            monthly_rent=args.rent,
+            monthly_rent=middle,
             interest_rate=args.rate,
             monthly_hoa=listing.monthly_hoa or 0.0,
         )
         print("\n" + report(deal))
+        for label, rent in zip(("low", "high"), (rents[0], rents[-1])):
+            if rent != middle:
+                verdict = analyze(replace(deal, monthly_rent=rent)).verdict
+                print(f"At the {label} rent of {dollars(rent)}: {verdict}")
     except (OSError, ValueError, ListingError) as error:
         parser.error(str(error))
     return 0

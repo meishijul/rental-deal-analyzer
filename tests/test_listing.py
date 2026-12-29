@@ -118,3 +118,18 @@ def test_ollama_not_running(monkeypatch):
     monkeypatch.setenv("no_proxy", "127.0.0.1")
     with pytest.raises(ListingError, match="Is it running"):
         read_listing(TEXT, models.ollama)
+
+
+@pytest.mark.parametrize(
+    ("changes", "options", "expected"),
+    [({}, [], "about $2,100 ($1,890 to $2,310)"),
+     ({}, ["--rent", "2600"], "$2,600, the number you gave"),
+     ({"current_rent": 1998}, [], "$1,998, collected now")],
+)
+def test_cli_picks_the_best_rent(tmp_path, capsys, changes, options, expected):
+    file = tmp_path / "listing.txt"
+    file.write_text(TEXT)
+    assert read_main([str(file), "--rate", "0.065", *options], model=fake(**changes)) == 0
+    output = capsys.readouterr().out
+    assert expected in output
+    assert ("At the low rent" in output) == ("about" in expected)
