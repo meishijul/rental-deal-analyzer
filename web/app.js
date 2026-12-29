@@ -307,11 +307,30 @@ $('listing').addEventListener('input', () => {
   }
 })
 
+// Some networks answer a first download with a page of their own, which breaks
+// Python in a confusing way. So check that it's really a zip, and try again if not.
+async function getZip(url) {
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, attempt * 500))
+    try {
+      const response = await fetch(url, { cache: attempt > 1 ? 'reload' : 'default' })
+      const data = await response.arrayBuffer()
+      const [p, k] = new Uint8Array(data)
+      if (response.ok && p === 0x50 && k === 0x4b) return data
+      console.warn(`${url}: attempt ${attempt} didn't return a zip file (${response.status})`)
+    } catch (error) {
+      console.warn(`${url}: attempt ${attempt} failed`, error)
+    }
+  }
+  throw new Error(`Couldn't download ${url}`)
+}
+
 async function startPython() {
-  const runtime = await loadPyodide({ indexURL: new URL('pyodide/', location.href).href })
-  const bundle = await fetch('analyzer.zip')
-  if (!bundle.ok) throw new Error('analyzer.zip is missing')
-  runtime.unpackArchive(await bundle.arrayBuffer(), 'zip', { extractDir: '/app' })
+  const [library, bundle] = await Promise.all([getZip('pyodide/python_stdlib.zip'), getZip('analyzer.zip')])
+  const stdLibURL = URL.createObjectURL(new Blob([library]))
+  const runtime = await loadPyodide({ indexURL: new URL('pyodide/', location.href).href, stdLibURL })
+  URL.revokeObjectURL(stdLibURL)
+  runtime.unpackArchive(bundle, 'zip', { extractDir: '/app' })
   runtime.runPython(`
 import sys
 sys.path[:0] = ["/app/src", "/app/evals"]
