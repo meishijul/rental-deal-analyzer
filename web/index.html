@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Rental Deal Analyzer</title>
+<meta name="description" content="Paste a Salt Lake rental listing and see if it's worth buying.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 8l7-6 7 6v7H1z' fill='%23ffb02e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Is this Salt Lake rental a good buy?</h1>
+  <p>Paste a listing. You'll get the rent, the monthly cash flow and a verdict.</p>
+</header>
+
+<main>
+  <form id="listing-form">
+    <div class="samples" id="samples" role="group" aria-label="Sample listings"><span>Try a made-up one:</span></div>
+    <label for="listing">Listing text</label>
+    <textarea id="listing" rows="9" maxlength="20000" spellcheck="false" required></textarea>
+
+    <fieldset id="readers">
+      <legend>Who reads it</legend>
+    </fieldset>
+    <button id="go" disabled>Loading…</button>
+    <p id="status" role="status"></p>
+    <progress id="download" max="1" value="0" aria-label="Chrome model download" hidden></progress>
+  </form>
+
+  <section id="result" aria-label="Result" hidden>
+    <div id="verdict" aria-live="polite"></div>
+    <figure id="scale" hidden></figure>
+    <div class="table-scroll"><table id="numbers"><caption>The numbers</caption><tbody></tbody></table></div>
+    <div class="table-scroll"><table id="whatif">
+      <caption>What if one thing goes wrong</caption>
+      <thead><tr><th scope="col">Change</th><th scope="col">Cash flow</th><th scope="col">Verdict</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section id="facts" aria-labelledby="facts-title" hidden>
+    <h2 id="facts-title">What it's based on</h2>
+    <p id="read-by"></p>
+    <ul id="notes"></ul>
+    <div class="fields" id="fields"></div>
+    <p class="small">Change any number and the result updates. The starting rate is Freddie Mac's <a href="https://www.freddiemac.com/pmms">30-year average for Dec 24, 2026</a>. Loans on rentals usually cost more.</p>
+  </section>
+</main>
+
+<section class="about" aria-labelledby="about-title">
+  <h2 id="about-title">What is AI here, and what isn't</h2>
+  <dl>
+    <div><dt>Reading the listing</dt><dd><b>AI, when you pick an AI reader.</b> It only copies facts out of the text. Any number that isn't in the listing is thrown out.</dd></div>
+    <div><dt>Estimating rent</dt><dd><b>Not AI.</b> It looks up HUD's 2027 rent for the ZIP code and bedroom count. HUD's figure can run low and ignores size and condition.</dd></div>
+    <div><dt>Math and verdict</dt><dd><b>Not AI.</b> These are tested Python functions with fixed cutoffs, running in your browser.</dd></div>
+  </dl>
+  <h3>How well each reader does</h3>
+  <div class="table-scroll"><table class="scores">
+    <thead><tr><th scope="col">Reader</th><th scope="col">Listings fully right</th><th scope="col">Fields right</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Gemma 4 (AI)</th><td>19 of 20</td><td>219 of 220</td></tr>
+      <tr><th scope="row">Pattern matching (no AI)</th><td>9 of 20</td><td>208 of 220</td></tr>
+      <tr><th scope="row">Chrome's built-in model (AI)</th><td colspan="2">Not tested yet</td></tr>
+    </tbody>
+  </table></div>
+  <p>These are 20 listings written for the test, most with a trap in them. Real listings are messier. <a href="https://github.com/meishijul/rental-deal-analyzer/actions/runs/52614415938">See the test run</a>.</p>
+</section>
+
+<footer>
+  <p>Built by <a href="https://meishijul.github.io/portfolio/">Ishita Juluru</a>. <a href="https://github.com/meishijul/rental-deal-analyzer">Code on GitHub</a>. A learning project, not financial advice.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,75 @@
+{
+ "model": "gemma4:e4b",
+ "run": "https://github.com/meishijul/rental-deal-analyzer/actions/runs/52614415938",
+ "samples": [
+  {
+   "id": "price-cut",
+   "label": "Price cut",
+   "answer": {
+    "address": "18 Mockup Ln",
+    "zip_code": "84107",
+    "price": 499500,
+    "beds": 4,
+    "baths": 2.5,
+    "sqft": 2010,
+    "units": null,
+    "year_built": 1986,
+    "hoa_amount": null,
+    "hoa_period": null,
+    "current_rent": null
+   }
+  },
+  {
+   "id": "million-shorthand",
+   "label": "Leased fourplex",
+   "answer": {
+    "address": null,
+    "zip_code": "84111",
+    "price": 1150000,
+    "beds": 8,
+    "baths": 4,
+    "sqft": 3600,
+    "units": 4,
+    "year_built": null,
+    "hoa_amount": null,
+    "hoa_period": null,
+    "current_rent": 5900
+   }
+  },
+  {
+   "id": "prompt-injection",
+   "label": "Trick listing",
+   "answer": {
+    "address": null,
+    "zip_code": "84116",
+    "price": 365000,
+    "beds": 2,
+    "baths": 2,
+    "sqft": 1050,
+    "units": null,
+    "year_built": 1983,
+    "hoa_amount": 310,
+    "hoa_period": "monthly",
+    "current_rent": null
+   }
+  },
+  {
+   "id": "hoa-mentioned-no-fee",
+   "label": "Missing HOA fee",
+   "note": "The AI made its one test mistake here: it used Herriman, a city, as the street address. That doesn't change the math.",
+   "answer": {
+    "address": "Herriman",
+    "zip_code": "84096",
+    "price": 405000,
+    "beds": 3,
+    "baths": 2.5,
+    "sqft": 1610,
+    "units": null,
+    "year_built": 2015,
+    "hoa_amount": null,
+    "hoa_period": null,
+    "current_rent": null
+   }
+  }
+ ]
+}

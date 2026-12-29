@@ -50,6 +50,23 @@ It estimates the rent for you, or you can add `--rent 2600` to use your own numb
 
 To try another model, set `DEAL_MODEL` to its Ollama name. To use a hosted one, add a function to [`models.py`](src/deal_analyzer/models.py).
 
+## Web page
+
+```bash
+python scripts/build_site.py --serve     # then open http://localhost:8000
+```
+
+The page has no server and no API key. The same tested Python runs in the visitor's browser through [Pyodide](https://pyodide.org), so there's no second copy of the math. It has up to four ways to read a listing, and says which one was used:
+
+| Reader | AI? | Works when |
+|---|---|---|
+| Saved answer | Yes, but not live | You use one of the built-in samples |
+| Ollama | Yes | You run the page on your own computer with Ollama |
+| Chrome's [built-in model](https://developer.chrome.com/docs/ai/prompt-api) | Yes, accuracy not tested yet | Desktop Chrome 148 or later, with enough memory and disk space |
+| Pattern matching | No | Always |
+
+Every reader's answer goes through the same check, so numbers that aren't in the listing are thrown out.
+
 ## How accurate is it?
 
 [`evals/listings.json`](evals/listings.json) holds 20 made-up listings with hand-written answers. Most have a trap: an old price, a lot size, projected rent, a quarterly HOA fee, or text that tries to give the model orders.
