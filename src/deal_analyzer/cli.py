@@ -1,10 +1,16 @@
-"""Run an analysis on a deal saved as JSON: analyze-deal examples/duplex.json"""
+"""Command line tools.
+
+analyze-deal examples/duplex.json
+read-listing examples/listing.txt --rent 2600 --rate 0.065
+"""
 
 import argparse
 import json
 from pathlib import Path
 
 from .finance import Analysis, Deal, analyze, dollars
+from .listing import Listing, ListingError, Model, read_listing
+from .models import ollama
 
 
 def report(result: Analysis) -> str:
@@ -33,6 +39,43 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, TypeError, ValueError) as error:
         parser.error(str(error))
     print(report(analyze(deal)))
+    return 0
+
+
+def describe(listing: Listing) -> str:
+    rows = [(name, value) for name, value in vars(listing).items() if name != "rejected"]
+    lines = [f"{name:<22}{'not stated' if value is None else value}" for name, value in rows]
+    if listing.rejected:
+        lines.append(f"\nIgnored, not found in the listing: {', '.join(listing.rejected)}")
+    return "\n".join(lines)
+
+
+def read_main(argv: list[str] | None = None, model: Model = ollama) -> int:
+    parser = argparse.ArgumentParser(description="Read a pasted listing with a local model.")
+    parser.add_argument("file", type=Path, help="text file with the listing pasted in")
+    parser.add_argument("--rent", type=float, help="monthly rent you expect")
+    parser.add_argument("--rate", type=float, help="mortgage rate as a decimal, such as 0.065")
+    args = parser.parse_args(argv)
+    if (args.rent is None) != (args.rate is None):
+        parser.error("give both --rent and --rate to analyze the deal")
+    try:
+        listing = read_listing(args.file.read_text(), model)
+        print(describe(listing))
+        if args.rent is None:
+            return 0
+        if listing.price is None:
+            parser.error("the listing has no price, so there is nothing to analyze")
+        if listing.monthly_hoa is None:
+            print("\nHOA fee is unknown, so this assumes there isn't one.")
+        deal = Deal(
+            price=listing.price,
+            monthly_rent=args.rent,
+            interest_rate=args.rate,
+            monthly_hoa=listing.monthly_hoa or 0.0,
+        )
+        print("\n" + report(analyze(deal)))
+    except (OSError, ValueError, ListingError) as error:
+        parser.error(str(error))
     return 0
 
 

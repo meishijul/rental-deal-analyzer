@@ -2,7 +2,7 @@
 
 Is this Salt Lake rental a good buy? The goal is an AI agent you can paste a listing into. It will estimate the rent, run the mortgage and cash flow math, and explain its answer.
 
-**Status:** the math works and is tested. The agent isn't built yet.
+**Status:** the math is tested. The listing reader is written, but its accuracy hasn't been measured yet. The rent estimate and agent aren't built.
 
 ## Try it
 
@@ -31,6 +31,17 @@ Verdict: SKIP
 [no]  Debt coverage is 0.86 (want 1.20 or more)
 ```
 
+## Read a listing
+
+This uses a free open model that runs on your own computer, so there's no API key or bill. Install [Ollama](https://ollama.com), then:
+
+```bash
+ollama pull gemma4:e4b     # about 6.6 GB
+read-listing examples/listing.txt --rent 2600 --rate 0.065
+```
+
+To try another model, set `DEAL_MODEL` to its Ollama name. To use a hosted one, add a function to [`models.py`](src/deal_analyzer/models.py).
+
 ## How the math works
 
 Only `price`, `monthly_rent` and `interest_rate` are required. Everything else has a default you can override in the JSON file. All the defaults are in [`finance.py`](src/deal_analyzer/finance.py).
@@ -48,15 +59,17 @@ Property tax follows Utah's rules: long-term rentals get the [45% primary reside
 | Step | What it adds | Done when |
 |---|---|---|
 | 1. Math | Tested cash flow calculations | Done |
-| 2. Listing reader | Claude turns pasted listing text into structured fields | Fields match hand labels on 30 listings |
+| 2. Listing reader | A local model turns pasted listing text into structured fields | Fields match hand labels on 30 listings |
 | 3. Rent estimate | A rent range from HUD rents by ZIP code and comparable listings | Error is measured against real asking rents |
-| 4. Agent | Claude picks which tools to call, then explains the verdict | Every number in the answer comes from a tool |
+| 4. Agent | The model picks which tools to call, then explains the verdict | Every number in the answer comes from a tool |
 | 5. Evals | A repeatable test set, scored on every change | Results are published here, misses included |
 | 6. Demo | A web page anyone can try | It's linked from the portfolio |
 
 ### Design choices
 
 - **The model never does the math.** It calls tested functions, so the numbers are repeatable.
+- **Made-up numbers get thrown out.** Any number the model returns has to appear in the listing text, or it's dropped and reported.
+- **It's free to run.** The model is local and easy to swap, so models can be compared on the same test set.
 - **You paste the listing in.** Listing sites restrict automated collection, so this project doesn't scrape them.
 - **We test rent, not sale price.** Utah is a [nondisclosure state](https://www.deseret.com/2019/8/18/20802340/home-prices-nondisclosure-tom-brady-zillow-taxes), so sale prices aren't public. Asking rents can be checked.
 - **Baselines come first.** The agent has to beat a plain HUD rent lookup to be worth using.
