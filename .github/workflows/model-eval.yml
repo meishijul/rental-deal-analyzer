@@ -40,13 +40,15 @@ jobs:
           ollama pull "$DEAL_MODEL"
       - name: Read this part's listings
         run: |
+          mkdir results
           for set in listings holdout; do
-            python -u evals/run.py --cases evals/$set.json --part ${{ matrix.part }}/5 --save $set${{ matrix.part }}.json
+            python -u evals/run.py --cases evals/$set.json --part ${{ matrix.part }}/5 --save results/$set${{ matrix.part }}.json
           done
       - uses: actions/upload-artifact@v7
         with:
           name: part${{ matrix.part }}
-          path: '*${{ matrix.part }}.json'
+          path: results
+          if-no-files-found: error
   score:
     needs: eval
     runs-on: ubuntu-latest
