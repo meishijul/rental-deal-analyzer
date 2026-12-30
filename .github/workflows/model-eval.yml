@@ -8,7 +8,7 @@ on:
         default: gemma4:e4b
   push:
     branches: [main]
-    paths: [evals/**, src/deal_analyzer/listing.py, src/deal_analyzer/models.py, .github/workflows/model-eval.yml]
+    paths: [evals/run.py, evals/*.json, src/deal_analyzer/listing.py, src/deal_analyzer/models.py, .github/workflows/model-eval.yml]
 permissions:
   contents: read
 concurrency:
@@ -42,7 +42,7 @@ jobs:
         run: |
           mkdir results
           for set in listings holdout; do
-            python -u evals/run.py --cases evals/$set.json --part ${{ matrix.part }}/5 --save results/$set${{ matrix.part }}.json
+            python -u evals/run.py --cases evals/$set.json --part ${{ matrix.part }}/5 --save results/${set}-${{ matrix.part }}.json
           done
       - uses: actions/upload-artifact@v7
         with:
@@ -65,6 +65,6 @@ jobs:
         shell: bash
         run: |
           for set in holdout listings; do
-            python evals/run.py --cases evals/$set.json --combine parts/$set*.json | tee result.txt
+            python evals/run.py --cases evals/$set.json --combine parts/${set}-*.json | tee result.txt
             { echo "### $DEAL_MODEL on $set.json"; echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done
