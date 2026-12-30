@@ -55,10 +55,12 @@ progress { width: 100%; accent-color: var(--amber); }
 #verdict .good { color: var(--good); } #verdict .borderline { color: var(--borderline); } #verdict .skip { color: var(--skip); }
 #verdict p { font-size: 20px; color: var(--bright); margin-top: 10px; }
 #verdict ul { list-style: none; padding: 0; margin-top: 14px; }
-#verdict li { padding-left: 26px; position: relative; }
+#verdict li { padding-left: 26px; position: relative; margin-bottom: 12px; }
+#verdict li b { display: block; color: var(--bright); font-weight: 600; }
 #verdict li::before { position: absolute; left: 0; font-weight: 600; }
 #verdict .yes::before { content: "✓"; color: var(--good); }
 #verdict .no::before { content: "✕"; color: var(--skip); }
+#verdict .info::before { content: "→"; color: var(--sky); }
 
 #scale { margin: 30px 0 10px; }
 #scale figcaption { font: 600 22px/1.1 var(--cond); color: var(--bright); margin-bottom: 44px; }

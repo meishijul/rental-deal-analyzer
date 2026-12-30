@@ -29,14 +29,11 @@ def test_your_own_rent_replaces_the_estimate():
     assert result["rent"] == 2_600 and result["estimate"] is None and "range" not in result
 
 
-@pytest.mark.parametrize("rent", [1_500, 2_100, 6_000])
-def test_cash_flow_is_zero_at_the_break_even_price(rent):
-    price = run(rent=rent)["break_even_price"]
-    assert run(rent=rent, price=price)["analysis"]["monthly_cash_flow"] == pytest.approx(0, abs=1e-6)
-
-
-def test_no_price_works_when_rent_does_not_cover_fixed_costs():
-    assert run(rent=200)["break_even_price"] is None
+def test_includes_the_plain_english_explanation_written_without_ai():
+    result = run()
+    explanation = result["explanation"]
+    assert explanation["verdict"] == result["analysis"]["verdict"]
+    assert not any(point["by_model"] for point in [explanation["summary"], *explanation["points"]])
 
 
 @pytest.mark.parametrize(

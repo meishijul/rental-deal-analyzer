@@ -155,22 +155,15 @@ function evaluate() {
 }
 
 function show(result) {
-  const { analysis, estimate, deal, rent } = result
+  const { analysis, estimate, deal, explanation, rent } = result
   const flow = analysis.monthly_cash_flow
-  const meaning = flow < 0
-    ? `You'd pay about ${dollars(-flow)} a month to own this.`
-    : `You'd keep about ${dollars(flow)} a month.`
-  const breakEven = result.break_even_price === null
-    ? 'No purchase price would make this rent cover the costs.'
-    : `At this rent, cash flow reaches zero at a price of about ${dollars(Math.round(result.break_even_price / 1000) * 1000)}.`
   const word = { good: 'Good deal', borderline: 'Borderline', skip: 'Skip it' }[analysis.verdict]
   $('verdict').replaceChildren(
     el('strong', { className: analysis.verdict, textContent: word }),
-    el('p', { textContent: `${meaning} ${breakEven}` }),
-    el('ul', {}, ...analysis.reasons.map((reason) => el('li', {
-      className: reason.startsWith('[yes]') ? 'yes' : 'no',
-      textContent: reason.replace(/^\[\w+\]\s*/, ''),
-    }))),
+    el('p', { textContent: explanation.summary.text }),
+    el('ul', {}, ...explanation.points.map((point) => el('li', {
+      className: { true: 'yes', false: 'no' }[point.passed] ?? 'info',
+    }, el('b', { textContent: point.title }), ` ${point.text}`))),
   )
   if (result.range && new Set([analysis.verdict, ...Object.values(result.range)]).size > 1) {
     $('verdict').append(el('p', {
@@ -258,7 +251,6 @@ async function submit(event) {
     if (facts.rejected.length) {
       readNotes.unshift(`Thrown out because it isn't in the listing: ${facts.rejected.map((n) => FACT_NAMES[n] ?? 'HOA fee').join(', ')}.`)
     }
-    if (id === 'saved' && currentSample().note) readNotes.unshift(currentSample().note)
     if (facts.current_rent !== null) readNotes.push('The rent is what the listing says is being collected now.')
     $('read-by').textContent = READERS[id].by
     for (const [name, value] of Object.entries({ ...facts, rent: facts.current_rent })) {
